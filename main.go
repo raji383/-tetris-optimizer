@@ -2,80 +2,102 @@ package main
 
 import (
 	"fmt"
+	game "game/func"
+	"math"
 	"os"
 	"strings"
 )
 
+
+
 func main() {
-	fil, err := os.ReadFile("test.txt")
+	if len(os.Args) != 2 {
+		fmt.Println("ERROR")
+		return
+	}
+	filename := os.Args[1]
+	content, err := os.ReadFile(filename)
 	if err != nil {
 		fmt.Println("ERROR")
 		return
 	}
 
-	x := strings.Split(strings.TrimSpace(string(fil)), "\n")
+	lines := strings.Split(strings.TrimSpace(string(content)), "\n")
 
-	if len(x) < 4 || (len(x)+1)%5 != 0 {
+	if len(lines) < 4 || (len(lines)+1)%5 != 0 {
 		fmt.Println("ERROR")
 		return
 	}
 
-	for j := 4; j < len(x); j += 5 {
-		if x[j] != "" {
+	for i := 4; i < len(lines); i += 5 {
+		if lines[i] != "" {
 			fmt.Println("ERROR")
 			return
 		}
 	}
 
-	for i := 0; i < len(x); i++ {
-		if len(x[i]) != 4 && x[i] != "" {
-			fmt.Println("ERROR1")
+	var tetrominoStrs []string
+	for i := 0; i < len(lines); i += 5 {
+		if i+3 >= len(lines) {
+			fmt.Println("ERROR")
 			return
 		}
-	}
-	look := ""
-	count := 0
-	for i := 0; i < len(x); i++ {
-		if (i+1)%5 == 0 {
-			if count != 4 {
-				fmt.Println("Error")
+		block := strings.Join(lines[i:i+4], "\n")
+		blockLines := strings.Split(block, "\n")
+		for _, line := range blockLines {
+			if len(line) != 4 {
+				fmt.Println("ERROR")
 				return
 			}
-			chektetris(look)
-			look = ""
-			count=0
-			continue
 		}
-		for j := 0; j < 4; j++ {
-			if x[i][j] == '#' {
-				look += "#"
-				count++
-			} else {
-				look += " "
+
+		countHash := 0
+		for _, ch := range block {
+			if ch == '#' {
+				countHash++
 			}
 		}
-		look += "\n"
-
-	}
-	if look != "" {
-		if count != 4 {
-			fmt.Println("Error")
+		if countHash != 4 {
+			fmt.Println("ERROR")
 			return
 		}
-		chektetris(look)
-	}
-}
-func chektetris(str string){
-	x:=0
-	h:=""
-	for _,v:=range str{
-		h+=string(v)
-		if v=='#' {
-			x++
+		if !game.IsValidTetromino(block) {
+			fmt.Println("ERROR")
+			return
 		}
-		if x==4 {
+		tetrominoStrs = append(tetrominoStrs, block)
+	}
+
+	var tetrominoes []game.Tetromino
+	for _, ts := range tetrominoStrs {
+		t, err := game.ParseTetromino(ts)
+		if err != nil {
+			fmt.Println("ERROR")
+			return
+		}
+		tetrominoes = append(tetrominoes, t)
+	}
+
+	n := len(tetrominoes)
+	minSide := int(math.Ceil(math.Sqrt(float64(n * 4))))
+	var grid [][]rune
+
+	for size := minSide; ; size++ {
+		grid = make([][]rune, size)
+		for i := 0; i < size; i++ {
+			grid[i] = make([]rune, size)
+			for j := 0; j < size; j++ {
+				grid[i][j] = '.'
+			}
+		}
+		if game.PlaceTetrominoes(grid, tetrominoes, 0) {
 			break
 		}
 	}
-	fmt.Println(h)
+
+	for _, row := range grid {
+		fmt.Println(string(row))
+	}
 }
+
+
